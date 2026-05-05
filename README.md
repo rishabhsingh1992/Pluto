@@ -1,50 +1,117 @@
-# Welcome to your Expo app 👋
+# Pluto — Multi-Tenant HRMS
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A cross-platform Human Resource Management System built with Expo and React Native, backed by a FastAPI service. Supports iOS, Android, and web from a single codebase.
 
-## Get started
+## Stack
 
-1. Install dependencies
+| Layer | Technology |
+|---|---|
+| Framework | Expo SDK 54 / React Native 0.81.5 |
+| Language | TypeScript 5.9 (strict) |
+| Routing | Expo Router v6 (file-based, typed routes) |
+| UI Runtime | React 19 with New Architecture enabled |
+| State | Zustand |
+| HTTP | Axios with tenant interceptor |
+| Auth storage | expo-secure-store |
+| Offline queue | @react-native-async-storage/async-storage |
+| Push notifications | expo-notifications |
+| Animations | react-native-reanimated v4 |
+| Backend | FastAPI (separate repo) |
 
-   ```bash
-   npm install
-   ```
+## Prerequisites
 
-2. Start the app
+- Node.js 20+
+- npm 10+ or Yarn 4+
+- [Expo Go](https://expo.dev/go) on a physical device **or** Android Studio / Xcode for emulators
+- (Optional) EAS CLI for production builds: `npm install -g eas-cli`
 
-   ```bash
-   npx expo start
-   ```
+## Setup
 
-In the output, you'll find options to open the app in a
+```bash
+# 1. Clone and enter
+git clone <repo-url>
+cd Pluto
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+# 2. Install dependencies
+npm install
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+# 3. Copy env template and fill in values
+cp .env.example .env
 
-## Get a fresh project
+# 4. Start the dev server
+npx expo start
+```
 
-When you're ready, run:
+Press `a` for Android emulator, `i` for iOS simulator, or scan the QR code with Expo Go.
+
+### Reset to blank slate
 
 ```bash
 npm run reset-project
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Moves starter code to `app-example/` and creates a clean `app/` directory.
 
-## Learn more
+## Environment Variables
 
-To learn more about developing your project with Expo, look at the following resources:
+All client-side variables must be prefixed with `EXPO_PUBLIC_` to be embedded in the bundle.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| Variable | Description | Example |
+|---|---|---|
+| `EXPO_PUBLIC_API_URL` | FastAPI backend base URL | `http://localhost:8000` |
+| `EXPO_PUBLIC_TENANT_ID` | Default tenant identifier for local dev | `dev-tenant-001` |
 
-## Join the community
+> **Never commit `.env` files.** Add secrets to EAS Secrets for production builds.
 
-Join our community of developers creating universal apps.
+## Folder Structure
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```
+Pluto/
+├── app/                        # Expo Router entry (currently starter)
+├── src/
+│   ├── app/                    # File-based routes (target structure)
+│   │   ├── (auth)/             # Unauthenticated routes
+│   │   │   ├── login.tsx
+│   │   │   └── forgot-password.tsx
+│   │   └── (app)/              # Protected routes (auth-gated layout)
+│   │       ├── dashboard/
+│   │       ├── employees/
+│   │       ├── attendance/
+│   │       ├── leave/
+│   │       ├── payroll/
+│   │       ├── recruitment/
+│   │       ├── performance/
+│   │       └── settings/
+│   ├── components/             # Shared UI primitives
+│   ├── hooks/                  # useAuth, useTenant, useEmployee, …
+│   ├── services/               # Axios API calls per domain
+│   ├── store/                  # Zustand slices
+│   ├── utils/                  # Formatters, validators, token storage
+│   └── constants/              # Roles, leave types, status enums
+├── assets/
+├── .env                        # Local env (git-ignored)
+├── app.json
+├── package.json
+└── tsconfig.json
+```
+
+## Key Concepts
+
+**Multi-tenancy** — Every API request carries the tenant ID injected by an Axios interceptor that reads from SecureStore. Switching tenants flushes the store and re-fetches.
+
+**Auth flow** — JWT access token (short-lived) + refresh token (long-lived, SecureStore). Expo Router's root layout redirects unauthenticated users to `(auth)/login`. The Axios interceptor handles 401s and silently refreshes the token.
+
+**RBAC** — Three roles: `super_admin`, `hr_manager`, `employee`. A `usePermission` hook gates UI elements and routes.
+
+**Offline attendance** — Clock-in/out events are written to an AsyncStorage queue when offline and synced to the API when connectivity is restored.
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `npm start` | Start Expo dev server |
+| `npm run android` | Open on Android emulator |
+| `npm run ios` | Open on iOS simulator |
+| `npm run web` | Open in browser |
+| `npm run lint` | Run ESLint |
+| `npm run reset-project` | Reset to blank Expo starter |
